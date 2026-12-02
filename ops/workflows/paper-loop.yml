@@ -1,0 +1,95 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Spec 055 U5 template. Install in the PRIVATE companion repo as .github/workflows/paper-loop.yml.
+# Runs the daily paper loop with Camden's computer off. Secrets are set by Camden in that repo;
+# agents never see them. State persists on the `ops-state` branch (single run at a time).
+name: paper-loop
+on:
+  schedule:
+    - cron: "0 12 * * 1-5"   # 08:00 EDT / 07:00 EST — the due-run gate decides
+    - cron: "0 13 * * 1-5"   # 09:00 EDT / 08:00 EST — retry window before the 09:28 ET cutoff
+  workflow_dispatch:
+    inputs:
+      kill:
+        description: "Set 'kill' to halt all profiles until cleared"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: paper-loop
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      max-parallel: 1
+      matrix:
+        profile: [paper_small, paper_large]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: cstroh01/Quant-ML-Bot
+          ref: ${{ vars.QMB_PINNED_SHA }}          # immutable reviewed commit (FR-007)
+          path: qmb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ops-state
+          path: state
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.13"
+      - run: pip install -r qmb/requirements.txt
+      - name: Kill switch
+        if: ${{ github.event.inputs.kill == 'kill' }}
+        run: |
+          mkdir -p state/${{ matrix.profile }} && date -u +%FT%TZ > state/${{ matrix.profile }}/KILL
+      - name: Run if due
+        working-directory: qmb
+        env:
+          # Each profile reads only the env names its credential_refs list (spec 051 T007).
+          PAPER_SMALL_KEY_ID: ${{ matrix.profile == 'paper_small' && secrets.PAPER_SMALL_KEY_ID || '' }}
+          PAPER_SMALL_SECRET: ${{ matrix.profile == 'paper_small' && secrets.PAPER_SMALL_SECRET || '' }}
+          PAPER_LARGE_KEY_ID: ${{ matrix.profile == 'paper_large' && secrets.PAPER_LARGE_KEY_ID || '' }}
+          PAPER_LARGE_SECRET: ${{ matrix.profile == 'paper_large' && secrets.PAPER_LARGE_SECRET || '' }}
+          QMB_PROFILES_JSON: ${{ secrets.QMB_PROFILES_JSON }}
+          QMB_STATE_DIR: ${{ github.workspace }}/state/${{ matrix.profile }}
+        run: |
+          test ! -f "$QMB_STATE_DIR/KILL" || { echo "killed"; exit 1; }
+          # paper_loop writes its gate DB and run log under data/live_safety; point that at durable state
+          mkdir -p "$QMB_STATE_DIR/live_safety" data && ln -sfn "$QMB_STATE_DIR/live_safety" data/live_safety
+          # Profiles (budgets, fingerprints, credential names) live only in a private secret.
+          printf '%s' "$QMB_PROFILES_JSON" > "$RUNNER_TEMP/profiles.json"
+          # F02b: the claimed lease is pushed to ops-state BEFORE the broker command; a failed push
+          # aborts the run (no orders) and queues a persist_failed incident.
+          python scripts/ops_runner.py --state-dir "$QMB_STATE_DIR" --profile ${{ matrix.profile }} \
+            --strategy-version "${{ vars.QMB_PINNED_SHA }}" \
+            --persist-command "bash ops/persist_state.sh ${{ github.workspace }}/state lease ${{ matrix.profile }}" \
+            --run-log "$QMB_STATE_DIR/live_safety/${{ matrix.profile }}/paper-runs/runs.jsonl" \
+            --command "python exec/paper_loop.py --submit --profile ${{ matrix.profile }} --profiles-file $RUNNER_TEMP/profiles.json --persist-command 'bash ops/persist_state.sh ${{ github.workspace }}/state intent ${{ matrix.profile }}'"
+      - name: Deliver summary and incidents
+        if: always()
+        working-directory: qmb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Items leave ops/outbox only after a successful post; failures retry on the next run.
+        # --repo is the PRIVATE repository running this workflow; the qmb checkout's remote is public.
+        run: python scripts/ops_deliver.py --repo "${{ github.repository }}" --state-dir "${{ github.workspace }}/state/${{ matrix.profile }}"
+      - name: Persist state
+        if: always()
+        working-directory: qmb
+        run: bash ops/persist_state.sh "${{ github.workspace }}/state" "${{ matrix.profile }} $(date -u +%FT%TZ)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7 (= v7.0.2), resolved 2026-10-11 via git ls-remote
+        if: always()
+        with:
+          name: state-${{ matrix.profile }}-${{ github.run_id }}
+          path: state/${{ matrix.profile }}
+          retention-days: 90
+      - name: Open incident issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create -R "${{ github.repository }}" --title "paper-loop ${{ matrix.profile }} failed $(date -u +%F)" \
+            --body "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

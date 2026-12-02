@@ -1,0 +1,59 @@
+{
+  "note": "Spec 061 report and replay artifacts were published on main by merge commit c6524ee210fe6a8e5ce11e165f2ceaf22d63a391; the exact artifact bytes and SHA-256 values were independently checked. Old 059/A1 report/replay is historical, not evidence of B7-EW. Items 4 and 6 evidenced 2026-11-09/10 (PAPER report; Fidelity preview manifest at pin 89bad88); item 7 (LIVE settled-cash budget) built 2026-11-13 on main after 057 D-12 (persist retry) merged, so its code hashes are those of the armed code. Item 1 was refreshed in the same PR that added item 7: the full and mutation suites ran on the commit just before this manifest update, whose tree differs from the merge only in the item 1 record and this file. Every item is evidenced; arming remains Camden's own act.",
+  "items": {
+    "1": {
+      "artifact": "docs/implementation/spec-059/item1-evidence-20261112.json",
+      "sha256": "e6dd09ad924ffaec52efcd4c464684831061aad086e12238c18be89ff1c8bd80",
+      "commit": "338524e1bdc06edbffb9d61f62cbc56aac5820ac",
+      "date_utc": "2026-11-20T22:51:46.247723Z"
+    },
+    "5": {
+      "artifact": "docs/implementation/spec-061/replay-evidence-20261017.json",
+      "sha256": "559a8f6aa0eb19e9d77bcde73142d483fced65520b87b3ffebeca647321d5492",
+      "commit": "c6524ee210fe6a8e5ce11e165f2ceaf22d63a391",
+      "date_utc": "2026-10-17T16:06:32.807330+00:00",
+      "allocation": {
+        "policy_id": "061-b7-ew-v1",
+        "trial_id": "8d4dfeda-10ef-4951-bf0e-147090ea9731",
+        "declaration_hash": "4a154bfb27bd89dc484b466066b83e01baca20dc98f577c7beb4f4ca24f3b55f"
+      }
+    },
+    "2": {
+      "artifact": "docs/implementation/spec-061/trial-report-20261017.md",
+      "sha256": "19893f52fbdc18006ab2056f92d014def18433ecea82cbbc84bfa2a227ac5790",
+      "commit": "c6524ee210fe6a8e5ce11e165f2ceaf22d63a391",
+      "date_utc": "2026-10-17T15:47:53.043068Z",
+      "allocation": {
+        "policy_id": "061-b7-ew-v1",
+        "trial_id": "8d4dfeda-10ef-4951-bf0e-147090ea9731",
+        "declaration_hash": "4a154bfb27bd89dc484b466066b83e01baca20dc98f577c7beb4f4ca24f3b55f"
+      }
+    },
+    "3": {
+      "artifact": "docs/implementation/spec-059/drill-evidence-20261016.json",
+      "sha256": "f4311b6d9dec008bf3a6add622a3bcee8a8fdbcb0d1650b5b977f7c4cad8acd0",
+      "commit": "ff83200bd4ea7a428c078c3cca15e1e478dbedf4",
+      "date_utc": "2026-10-16T15:47:02Z"
+    },
+    "6": {
+      "account_fingerprint": "9ce2aa168160565b6718cf156ef216837cac5fcbb585f519a74ddbf65ecd106e",
+      "artifact": "docs/implementation/spec-061/fidelity-preview/manifest.json",
+      "commit": "89bad888126766c07340e3024bd5c66095e687a1",
+      "date_utc": "2026-11-09T15:11:32.375415+00:00",
+      "sha256": "f6b1881b154e3a01a5d2b31060a6d14e8933af9a9ef35fe6914b104aeaa776d5",
+      "type": "fidelity_preview"
+    },
+    "4": {
+      "artifact": "docs/implementation/spec-059/paper-evidence-20261109.md",
+      "sha256": "b84259f1dc7b1f2506a02ec77056b903bb61ca72823b49c8d440f37b6e7f5e4b",
+      "commit": "5cdf42e559e39908f06c2d6e9d0c3c04f5c2ffed",
+      "date_utc": "2026-11-10T02:25:13.749956+00:00"
+    },
+    "7": {
+      "artifact": "docs/implementation/spec-059/item7-budget-evidence-20261112.json",
+      "sha256": "66223d550a0be875e9faaf4db313f54ce455869e15e34d06a0fc1378e7501017",
+      "commit": "0000bb087c2837ef402ee813ceb5a4bac1a981d1",
+      "date_utc": "2026-11-13T19:26:18.109812+00:00"
+    }
+  }
+}
